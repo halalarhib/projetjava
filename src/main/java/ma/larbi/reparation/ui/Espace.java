@@ -53,9 +53,11 @@ public class Espace extends JPanel {
     }
 
     /** Ouvre une page du menu, avec des données fraîches. */
-    public void ouvrir(String nom) {
-        montrer(pages.get(nom).get());
+    public Page ouvrir(String nom) {
+        Page page = pages.get(nom).get();
+        montrer(page);
         boutons.forEach((n, b) -> b.putClientProperty("FlatLaf.style", styleLien(n.equals(nom))));
+        return page;
     }
 
     /** Affiche une page de détail, sans changer l'entrée active du menu. */

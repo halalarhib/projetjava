@@ -151,6 +151,18 @@ class ScenarioTest {
     }
 
     @Test
+    void reinitialisationDuMotDePasse() {
+        Utilisateur u = AuthentificationService.connecter("youssef.benali", "Demo2026!");
+        assertFalse(u.isPremiereConnexion());
+        refuse("vos boutiques", () -> ReparateurService.reinitialiserMotDePasse(999, u.getId()));
+        AuthentificationService.connecter("youssef.benali", "Demo2026!"); // le refus n'a rien changé
+        ReparateurService.Identifiants i = ReparateurService.reinitialiserMotDePasse(PROPRIETAIRE, u.getId());
+        assertEquals("youssef.benali", i.login());
+        refuse("incorrects", () -> AuthentificationService.connecter("youssef.benali", "Demo2026!"));
+        assertTrue(AuthentificationService.connecter(i.login(), i.motDePasse()).isPremiereConnexion());
+    }
+
+    @Test
     void livraisonEncaisseLeReste() {
         int id = creer(appareil(500, 100), appareil(300, 0));
         assertEquals(100, solde());

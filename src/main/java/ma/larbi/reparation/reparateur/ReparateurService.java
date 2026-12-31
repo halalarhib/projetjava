@@ -69,6 +69,18 @@ public final class ReparateurService {
         });
     }
 
+    /** Remplace un mot de passe oublié. Le réparateur devra en choisir un nouveau à sa prochaine connexion. */
+    public static Identifiants reinitialiserMotDePasse(int proprietaireId, int reparateurId) {
+        String motDePasse = MotDePasse.generer();
+        return Bdd.transaction(cn -> {
+            verifierProprietaire(cn, proprietaireId, reparateurId);
+            Bdd.modifier(cn, "UPDATE utilisateur SET mot_de_passe = ?, premiere_connexion = TRUE WHERE id = ?",
+                    MotDePasse.hacher(motDePasse), reparateurId);
+            String login = Bdd.trouver(cn, "SELECT login FROM utilisateur WHERE id = ?", rs -> rs.getString(1), reparateurId);
+            return new Identifiants(login, motDePasse);
+        });
+    }
+
     private static void valider(Reparateur r) {
         r.setNom(Saisie.obligatoire(r.getNom(), "Nom", 60));
         r.setPrenom(Saisie.obligatoire(r.getPrenom(), "Prénom", 60));

@@ -18,7 +18,9 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import ma.larbi.reparation.modele.Boutique;
 import ma.larbi.reparation.modele.Reparateur;
 import ma.larbi.reparation.reparateur.ReparateurService;
+import ma.larbi.reparation.reparateur.ReparateursPage;
 import ma.larbi.reparation.ui.Carte;
+import ma.larbi.reparation.ui.Espace;
 import ma.larbi.reparation.ui.Formulaire;
 import ma.larbi.reparation.ui.Icone;
 import ma.larbi.reparation.ui.Page;
@@ -28,12 +30,14 @@ import ma.larbi.reparation.ui.Ui;
 
 public class BoutiquesPage extends Page {
     private static final long serialVersionUID = 1L;
+    private final Espace espace;
     private final int proprietaireId;
 
-    public BoutiquesPage(int proprietaireId) {
+    public BoutiquesPage(Espace espace, int proprietaireId) {
         super("Gestion du réseau", "Boutiques", "Retrouvez les adresses et les numéros de patente de vos points de service.");
+        this.espace = espace;
         this.proprietaireId = proprietaireId;
-        action(Ui.boutonPrincipal("+  Créer une boutique", () -> editer(null)));
+        action(Ui.boutonPrincipal("+  Créer une boutique", this::creer));
     }
 
     @Override
@@ -91,12 +95,22 @@ public class BoutiquesPage extends Page {
                 .ajouter(Ui.texte(libelle, Font.PLAIN, 12, Theme.MARINE_TEXTE), 2);
     }
 
-    private void editer(Boutique existante) {
-        if (formulaire(existante).ouvrir()) recharger();
+    /** Après la création, propose de recruter tout de suite un réparateur dans la nouvelle boutique. */
+    private void creer() {
+        Boutique[] creee = { null };
+        if (!formulaire(null, creee).ouvrir()) return;
+        recharger();
+        if (Ui.confirmer(this, "La boutique « " + creee[0].getNom() + " » est créée. Voulez-vous recruter un réparateur maintenant ?", "Recruter")) {
+            ((ReparateursPage) espace.ouvrir("Réparateurs")).recruterDans(creee[0].getId());
+        }
     }
 
-    /** existante nulle = création. */
-    Formulaire formulaire(Boutique existante) {
+    private void editer(Boutique existante) {
+        if (formulaire(existante, null).ouvrir()) recharger();
+    }
+
+    /** existante nulle = création ; la boutique créée est placée dans creee[0]. */
+    Formulaire formulaire(Boutique existante, Boutique[] creee) {
         JTextField nom = Ui.champ("Boutique Hay Riad");
         JTextField ville = Ui.champ("Rabat");
         JTextField adresse = Ui.champ("12, avenue Annakhil");
@@ -127,6 +141,7 @@ public class BoutiquesPage extends Page {
                     b.modifierInfos(nom.getText(), ville.getText(), adresse.getText(), patente.getText(), logo[0]);
                     if (existante == null) {
                         BoutiqueService.creer(proprietaireId, b);
+                        creee[0] = b;
                     } else {
                         b.setId(existante.getId());
                         BoutiqueService.modifier(proprietaireId, b);

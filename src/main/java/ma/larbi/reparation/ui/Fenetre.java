@@ -55,7 +55,7 @@ public class Fenetre extends JFrame {
     public Espace espaceProprietaire(Utilisateur p) {
         Espace e = new Espace("Espace propriétaire", "Réseau Maroc", p.getNomComplet(), "Propriétaire", this::seDeconnecter);
         e.entree("Tableau de bord", Icone.Forme.GRILLE, () -> new TableauDeBordPage(p.getId()))
-                .entree("Boutiques", Icone.Forme.BOUTIQUE, () -> new BoutiquesPage(p.getId()))
+                .entree("Boutiques", Icone.Forme.BOUTIQUE, () -> new BoutiquesPage(e, p.getId()))
                 .entree("Réparateurs", Icone.Forme.PERSONNES, () -> new ReparateursPage(p.getId()))
                 .entree("Caisses", Icone.Forme.CAISSE, () -> new CaissesPage(p.getId()));
         e.ouvrir("Tableau de bord");

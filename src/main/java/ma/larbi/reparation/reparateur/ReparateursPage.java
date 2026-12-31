@@ -30,7 +30,7 @@ public class ReparateursPage extends Page {
     public ReparateursPage(int proprietaireId) {
         super("Gestion de l'équipe", "Réparateurs", "Recrutez vos réparateurs et suivez leurs comptes.");
         this.proprietaireId = proprietaireId;
-        action(Ui.boutonPrincipal("+  Recruter un réparateur", this::recruter));
+        action(Ui.boutonPrincipal("+  Recruter un réparateur", () -> recruterDans(0)));
     }
 
     @Override
@@ -42,30 +42,40 @@ public class ReparateursPage extends Page {
                 "Aucun réparateur. Recrutez le premier avec le bouton en haut à droite.").largeurs(150, 90, 45, 140, 130, 90, 100);
 
         JButton modifier = Ui.bouton("Modifier", () -> modifier(tableau.getSelection()));
+        JButton motDePasse = Ui.bouton("Réinitialiser le mot de passe", () -> reinitialiser(tableau.getSelection()));
         JButton compte = Ui.bouton("Désactiver le compte", () -> basculer(tableau.getSelection()));
         Runnable ajuster = () -> {
             Reparateur r = tableau.getSelection();
             modifier.setEnabled(r != null);
+            motDePasse.setEnabled(r != null && r.isActif());
             compte.setEnabled(r != null);
             compte.setText(r == null || r.isActif() ? "Désactiver le compte" : "Réactiver le compte");
         };
         tableau.surSelection(ajuster);
         ajuster.run();
-        corps.ajouter(Ui.deuxBouts(Ui.discret("Sélectionnez une ligne pour modifier ou désactiver un réparateur."),
-                Ui.ligne(FlowLayout.RIGHT, 8, modifier, compte)), 0).ajouter(tableau, 12);
+        corps.ajouter(Ui.deuxBouts(Ui.discret("Sélectionnez un réparateur pour gérer son compte."),
+                Ui.ligne(FlowLayout.RIGHT, 8, modifier, motDePasse, compte)), 0).ajouter(tableau, 12);
     }
 
     private static String pourcent(Reparateur r) { return Argent.format(r.getPourcentage()).replace(" DH", ""); }
 
-    private void recruter() {
+    /** Ouvre le recrutement avec cette boutique déjà choisie ; boutiqueId 0 = la première de la liste. */
+    public void recruterDans(int boutiqueId) {
         Identifiants[] resultat = { null };
-        if (!formulaire(null, resultat).ouvrir()) return;
+        if (!formulaire(null, resultat, boutiqueId).ouvrir()) return;
         recharger();
-        fenetreIdentifiants(resultat[0]).ouvrir();
+        fenetreIdentifiants("Réparateur recruté", resultat[0]).ouvrir();
     }
 
     private void modifier(Reparateur r) {
-        if (formulaire(r, null).ouvrir()) recharger();
+        if (formulaire(r, null, r.getBoutique().getId()).ouvrir()) recharger();
+    }
+
+    private void reinitialiser(Reparateur r) {
+        if (!Ui.confirmer(this, "L'ancien mot de passe de " + r.getNomComplet() + " ne fonctionnera plus. Un nouveau sera généré.", "Réinitialiser")) return;
+        Identifiants i = ReparateurService.reinitialiserMotDePasse(proprietaireId, r.getId());
+        recharger();
+        fenetreIdentifiants("Mot de passe réinitialisé", i).ouvrir();
     }
 
     private void basculer(Reparateur r) {
@@ -75,7 +85,7 @@ public class ReparateursPage extends Page {
     }
 
     /** existant nul = recrutement ; les identifiants créés sont placés dans resultat[0]. */
-    Formulaire formulaire(Reparateur existant, Identifiants[] resultat) {
+    Formulaire formulaire(Reparateur existant, Identifiants[] resultat, int boutiqueId) {
         List<Boutique> boutiques = BoutiqueService.lister(proprietaireId);
         if (boutiques.isEmpty()) throw new ErreurMetier("Créez d'abord une boutique.");
         JTextField prenom = Ui.champ("Youssef");
@@ -90,8 +100,8 @@ public class ReparateursPage extends Page {
             cin.setText(existant.getCin());
             age.setText(String.valueOf(existant.getAge()));
             pourcentage.setText(pourcent(existant));
-            boutiques.stream().filter(b -> b.getId() == existant.getBoutique().getId()).findFirst().ifPresent(boutique::setSelectedItem);
         }
+        boutiques.stream().filter(b -> b.getId() == boutiqueId).findFirst().ifPresent(boutique::setSelectedItem);
         return new Formulaire(this, existant == null ? "Recruter un réparateur" : "Modifier le réparateur",
                 existant == null ? "Son login et son mot de passe initial seront générés." : "Login : " + existant.getLogin(),
                 existant == null ? "Recruter" : "Enregistrer", () -> {
@@ -114,12 +124,12 @@ public class ReparateursPage extends Page {
                 .champ("Boutique", boutique).champ("Part du réparateur sur les recettes (%)", pourcentage);
     }
 
-    Formulaire fenetreIdentifiants(Identifiants i) {
+    Formulaire fenetreIdentifiants(String titre, Identifiants i) {
         Carte carte = new Carte(new java.awt.BorderLayout(), Theme.BLEU_CLAIR, null, 16);
         carte.add(new Pile().ajouter(Ui.discret("Login"), 0).ajouter(Ui.texte(i.login(), Font.BOLD, 16, Theme.TEXTE), 3)
-                .ajouter(Ui.discret("Mot de passe initial"), 14).ajouter(Ui.texte(i.motDePasse(), Font.BOLD, 16, Theme.TEXTE), 3));
-        return new Formulaire(this, "Réparateur recruté",
-                "Remettez ces identifiants au réparateur. Le mot de passe ne sera plus affiché ; il devra le changer à sa première connexion.",
+                .ajouter(Ui.discret("Mot de passe provisoire"), 14).ajouter(Ui.texte(i.motDePasse(), Font.BOLD, 16, Theme.TEXTE), 3));
+        return new Formulaire(this, titre,
+                "Remettez ces identifiants au réparateur. Le mot de passe ne sera plus affiché ; il devra le changer à sa prochaine connexion.",
                 "Copier et fermer", () -> Ui.copier("Login : " + i.login() + "\nMot de passe : " + i.motDePasse())).ajouter(carte).sansAnnuler();
     }
 }

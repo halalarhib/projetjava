@@ -54,6 +54,7 @@ Dans chaque module, les classes `...Service` contiennent les règles et le SQL, 
 |---|---|
 | `Proprietaire.creerBoutique` | `BoutiqueService.creer` |
 | `Proprietaire.recruterReparateur`, `modifierReparateur`, `desactiverReparateur` | `ReparateurService.recruter`, `modifier`, `changerActif` |
+| (ajout) mot de passe oublié d'un réparateur | `ReparateurService.reinitialiserMotDePasse` |
 | `Proprietaire.consulterCaisses` | `CaisseService.listerPourProprietaire` |
 | `Proprietaire.suivreActivite` | `TableauDeBordService.suivreActivite` |
 | `Reparateur.creerReparation`, `changerEtatAppareil`, `annulerReparation`, `livrerReparation` | `ReparationService` |
@@ -66,6 +67,8 @@ nom du prêteur, libellé d'un mouvement, historique des clôtures.
 
 ## Règles de gestion retenues
 
+- Après la création d'une boutique, l'application propose de recruter tout de suite un réparateur dans cette boutique.
+- Le propriétaire peut réinitialiser le mot de passe d'un réparateur actif. Le réparateur en choisit un nouveau à sa prochaine connexion.
 - L'avance est encaissée à la création de la réparation, le reste à la livraison.
 - L'annulation rend l'avance au client. Si la caisse est trop vide, il faut d'abord emprunter.
 - Le **pourcentage** est la part du **réparateur**. Part du propriétaire = recettes × (100 − pourcentage) / 100.
